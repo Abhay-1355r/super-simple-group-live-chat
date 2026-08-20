@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Real-Time Chat</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f4f6f8;
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+        }
+
+        #chat-box {
+            flex: 1;
+            overflow-y: auto;
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            list-style-type: none;
+            margin: 0 0 10px 0;
+        }
+
+        #chat-box li {
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            background: #e9ecef;
+            width: fit-content;
+            max-width: 70%;
+        }
+
+        #chat-box li.me {
+            background: #007bff;
+            color: white;
+            margin-left: auto;
+        }
+
+        form {
+            display: flex;
+            gap: 8px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h2>Quick Chat App</h2>
+    <ul id="chat-box"></ul>
+
+    <form id="chat-form">
+        <input id="message-input" type="text" placeholder="Type a message..." autocomplete="off" required />
+        <button type="submit">Send</button>
+    </form>
+
+    <!-- Load the client-side socket.io library automatically provided by the server -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io(); // Connects to the backend server automatically
+        const form = document.getElementById('chat-form');
+        const input = document.getElementById('message-input');
+        const chatBox = document.getElementById('chat-box');
+
+        // 1. Send message to server when form is submitted
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (input.value.trim()) {
+                const payload = {
+                    senderId: socket.id,
+                    text: input.value.trim()
+                };
+                socket.emit('chat-message', payload);
+                input.value = '';
+            }
+        });
+
+        // 2. Receive message from server and append to list
+        socket.on('chat-message', (data) => {
+            const item = document.createElement('li');
+            item.textContent = data.text;
+
+            // Style differently if message was sent by this tab
+            if (data.senderId === socket.id) {
+                item.classList.add('me');
+            }
+
+            chatBox.appendChild(item);
+            chatBox.scrollTop = chatBox.scrollHeight; // Auto-scroll to latest
+        });
+    </script>
+</body>
+
+</html>
